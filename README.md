@@ -46,9 +46,9 @@ Båda versionerna har samma funktionsuppsättning och ett nästan identiskt serv
 |-----------|-----------|
 | GUI | Java Swing |
 | Databas | SQLite |
-| JDBC-driver | sqlite-jdbc 3.53.4.0 |
+| JDBC-driver | sqlite-jdbc 3.54.1.0 |
 | Java-version | Java 27 |
-| Tester | JUnit 6.1.3 + Mockito 5.24.0 |
+| Tester | JUnit 6.1.3 + Mockito 5.25.0 |
 
 > **Java 27 sedan 2026-09-22** (GA 15 september). Provat på riktigt innan det byttes: ren ombyggnad på JDK 27+35, klassfilsversion **71** och gröna tester — varken Mockito eller Byte Buddy behövde röras.
 >
@@ -57,13 +57,13 @@ Båda versionerna har samma funktionsuppsättning och ett nästan identiskt serv
 
 | Komponent | Teknologi |
 |-----------|-----------|
-| Backend | Spring Boot 4.1.1 |
+| Backend | Spring Boot 4.2.0 |
 | Templating | Thymeleaf |
 | Databas | PostgreSQL 18 (versionen läses ur anslutningen, se Uppstartsskärm) |
 | Hosting | Render (Docker), autodeploy från `master` |
 | Font | Share Tech Mono (Google Fonts) |
 | Java-version | Java 27 |
-| Tester | JUnit 6.0.3 + Mockito 5.23.0 (versionerna styrs av Spring Boot) |
+| Tester | JUnit 6.1.3 + Mockito 5.24.0 (versionerna styrs av Spring Boot) |
 
 ## Webbdesign
 
