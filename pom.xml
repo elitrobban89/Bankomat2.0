@@ -13,7 +13,7 @@
         <maven.compiler.release>27</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Mockito/Byte Buddy nyare än webbversionens (Boot styr dess) — klarar Java 27-runtime -->
-        <mockito.version>5.24.0</mockito.version>
+        <mockito.version>5.25.0</mockito.version>
         <byte-buddy.version>1.18.17</byte-buddy.version>
     </properties>
 
