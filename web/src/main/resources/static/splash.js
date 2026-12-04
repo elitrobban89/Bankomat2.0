@@ -211,10 +211,10 @@
       '<path class="rd-pil" d="M12 15.4v-4.6m0 0-2 2m2-2 2 2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
     '</svg>';
   }
-  // "master · 9a9e5d0" i drift (Render sätter variablerna); lokalt finns ingen deploy att visa.
+  // "main · 9a9e5d0" i drift (Render sätter variablerna); lokalt finns ingen deploy att visa.
   function deployText() {
     var c = data('commit'), b = data('branch');
-    return c ? (b ? b + ' · ' : '') + c : 'GitHub → master';
+    return c ? (b ? b + ' · ' : '') + c : 'GitHub → main';
   }
 
   function radHtml(r, i) {

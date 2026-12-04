@@ -60,7 +60,7 @@ Båda versionerna har samma funktionsuppsättning och ett nästan identiskt serv
 | Backend | Spring Boot 4.2.0 |
 | Templating | Thymeleaf |
 | Databas | PostgreSQL 18 (versionen läses ur anslutningen, se Uppstartsskärm) |
-| Hosting | Render (Docker), autodeploy från `master` |
+| Hosting | Render (Docker), autodeploy från `main` |
 | Font | Share Tech Mono (Google Fonts) |
 | Java-version | Java 27 |
 | Tester | JUnit 6.1.3 + Mockito 5.24.0 (versionerna styrs av Spring Boot) |
