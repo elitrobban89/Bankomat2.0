@@ -151,8 +151,8 @@ java -jar min_labb3.jar
 ### Kompilera och kör från källkod
 
 ```bash
-javac -cp "lib/sqlite-jdbc-3.53.4.0.jar" -d out/production/min_labb3 src/main/java/bank/*.java
-java -cp "out/production/min_labb3;lib/sqlite-jdbc-3.53.4.0.jar" bank.Meny
+javac -cp "lib/sqlite-jdbc-3.54.1.0.jar" -d out/production/min_labb3 src/main/java/bank/*.java
+java -cp "out/production/min_labb3;lib/sqlite-jdbc-3.54.1.0.jar" bank.Meny
 ```
 
 ### Bygga och testa med Maven
@@ -202,7 +202,7 @@ min_labb3/
 │               ├── BankRepository.java    # Databasåtkomst
 │               └── BankException.java     # Felhantering mellan lagren
 ├── lib/
-│   └── sqlite-jdbc-3.53.4.0.jar         # SQLite JDBC-driver
+│   └── sqlite-jdbc-3.54.1.0.jar         # SQLite JDBC-driver
 ├── min_labb3.jar                          # Körbar JAR (inkluderar allt)
 ├── werasbetal.sql                         # Databasschema och testdata
 └── README.md
