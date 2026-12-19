@@ -13,7 +13,7 @@ public class PersonListDialog extends JDialog {
     public PersonListDialog(JFrame parent, BankService bankService) {
         super(parent, "Kontoinnehavare", true);
         this.bankService = bankService;
-        setSize(400, 460);
+        setSize(480, 460);   // tre knappar i bredd: "Ta bort vald" kapades på 400
         setLocationRelativeTo(parent);
         setResizable(false);
         initComponents();
