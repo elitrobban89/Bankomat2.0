@@ -21,7 +21,7 @@ public class Kontohantering extends JFrame {
         this.bankService = bankService;
         this.meny        = meny;
         setTitle("Kontohantering");
-        setSize(480, 560);
+        setSize(520, 560);   // tre knappar i bredd: "Överföring" kapades på 480
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
