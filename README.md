@@ -60,7 +60,7 @@ Båda versionerna har samma funktionsuppsättning och ett nästan identiskt serv
 | Backend | Spring Boot 4.2.0 |
 | Templating | Thymeleaf |
 | Databas | PostgreSQL 18 (versionen läses ur anslutningen, se Uppstartsskärm) |
-| Hosting | Render (Docker), autodeploy från `main` |
+| Hosting | Render (Docker), autodeploy från `main`. **Startcache sedan 2026-12-19:** när imagen byggs startas appen en gång, och Javas startcache (`app.aot`, JEP 514) sparas i den. Där ligger klasserna redan inlästa och länkade, ett arbete som Java annars gör om vid varje start. Tjänsten vaknar då på 18 sekunder i stället för 32, uppmätt lokalt med 0,1 processorkärna och testdatabas. JVM-flaggorna i Dockerfilen måste vara desamma när cachen spelas in och när appen körs. Statiska filer skickas med `Cache-Control: no-cache`, så att besökare får ny JavaScript direkt efter en deploy. |
 | Font | Share Tech Mono (Google Fonts) |
 | Java-version | Java 27 |
 | Tester | JUnit 6.1.3 + Mockito 5.24.0 (versionerna styrs av Spring Boot) |
