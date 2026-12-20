@@ -443,6 +443,7 @@ body {
   scrollbar-color: #0a3018 transparent;
 }
 
+.screen-main:focus { outline: none; }
 .screen-main::-webkit-scrollbar { width: 6px; }
 .screen-main::-webkit-scrollbar-thumb { background: #0a3018; border-radius: 3px; }
 .screen-main::-webkit-scrollbar-track { background: transparent; }

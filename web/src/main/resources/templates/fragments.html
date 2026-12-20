@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" th:href="@{/style.css}"/>
   <!-- Kortremsan ("Satt in ditt kort" + Visa/Mastercard) ska inte blinka fram vid menybyten.
-       Appen laddar om sidan vid varje val, och remsan doldes forut av skriptet LANGST NER i
+       Nar sidan laddas doldes remsan forut av skriptet LANGST NER i
        sidan - efter att webblasaren redan malat den en bildruta. Det har skriptet star i <head>
        och kor INNAN body ritas: klassen finns pa <html> fran forsta bildrutan, sa CSS:en doljer
        remsan innan den nagonsin syns. Synkront med flit - defer hade gett tillbaka blinket. -->
@@ -265,16 +265,17 @@
 
       // Kortremsan pa valkomstskarmen ar det maskinen visar INNAN ett kort ar isatt -
       // "Satt in ditt kort" ska inte sta kvar under en session dar kortet redan ligger i
-      // lasaren. Flaggan bor i sessionStorage och inte i en variabel: appen laddar om sidan
-      // vid varje menyval, sa ett minne som bara lever i JS hade glomt kortet direkt.
+      // lasaren. Flaggan bor i sessionStorage, sa att den overlever en omladdning av sidan.
       var KORT_NYCKEL = 'atmKortIsatt';
       function doljKortremsa(direkt) {
         var el = document.querySelector('.card-accept');
         if (!el) return;
-        if (direkt) { el.style.display = 'none'; return; }   // vid omladdning: ingen blink
+        if (direkt) { doljKortremsaForGott(); return; }   // vid omladdning: ingen blink
         el.classList.add('kort-in');
-        setTimeout(function () { el.style.display = 'none'; }, 500);
+        setTimeout(doljKortremsaForGott, 500);
       }
+      // Klassen pa <html> galler aven den meny som hamtas senare.
+      function doljKortremsaForGott() { document.documentElement.classList.add('bk-kort-isatt'); }
 
       // Kortet glider in i kortläsaren
       function insertCardAnim() {
@@ -497,6 +498,140 @@
         }
       }
 
+      var NUM_FIELDS = ['belopp', 'kontonr', 'tillKonto', 'saldo', 'postnr'];
+      var mobil = window.matchMedia && window.matchMedia('(max-width: 580px)');
+
+      // Det som ska goras med varje ny skarm, bade den forsta och de som hamtas.
+      function forberedSkarm() {
+        dispenseCash();
+        printReceipt();
+        animateCounts();
+        if (mobil && mobil.matches) {
+          document.querySelectorAll('.screen-main input[type="text"]').forEach(function (inp) {
+            if (NUM_FIELDS.indexOf(inp.getAttribute('name')) !== -1) {
+              inp.setAttribute('inputmode', 'none');
+              inp.setAttribute('autocomplete', 'off');
+            }
+          });
+        }
+      }
+
+      // ─── Menybyten utan omladdning (2026-12-20) ───────────────────────────────
+      //
+      // Forut laddade varje menyval om hela sidan: maskinen ritades om, vaggens ljus borjade
+      // om fran noll och rullaFramAppen() flyttade WordPress-sidan. Nu hamtas nasta sida i
+      // bakgrunden och bara skarmens innehall byts. Servern svarar med samma hela sidor som
+      // forr, sa utan JavaScript fungerar lankarna och formularen som vanligt.
+      var hamtar = null, skickar = false;
+
+      function arbetar(pa, tackSkarmen) {
+        var lamp = document.getElementById('status-lamp');
+        if (lamp) lamp.classList.toggle('busy', pa);
+        var ov = document.getElementById('loading-overlay');
+        if (ov) ov.classList.toggle('show', pa && !!tackSkarmen);
+      }
+
+      function bytSkarm(html, url, spara) {
+        var ny = new DOMParser().parseFromString(html, 'text/html');
+        var innehall = ny.querySelector('.screen-main'), titel = ny.querySelector('.screen-title');
+        var gammalt = document.querySelector('.screen-main');
+        if (!innehall || !titel || !gammalt) return false;
+        document.body.classList.remove('bk-knappsats');
+        gammalt.replaceWith(document.adoptNode(innehall));
+        document.querySelector('.screen-title').textContent = titel.textContent;
+        document.title = ny.title;
+        if (spara) {
+          // Kvittot hor till transaktionen. Utan ok/fel i adressen skrivs det inte ut igen
+          // nar man backar eller laddar om.
+          var adress = new URL(url, location.href);
+          adress.searchParams.delete('ok');
+          adress.searchParams.delete('fel');
+          history.pushState(null, '', adress);
+        }
+        forberedSkarm();
+        innehall.tabIndex = -1;                       // skarmlasaren ska folja med
+        innehall.focus({ preventScroll: true });
+        return true;
+      }
+
+      function visaSida(url, utanHistorik) {
+        if (skickar) return;
+        if (hamtar) hamtar.abort();                   // det senaste valet galler
+        var denna = hamtar = new AbortController();
+        arbetar(true);
+        // Svarar servern direkt ska inget blinka forbi. Sover den visas "Bearbetar".
+        var vanta = setTimeout(function () { arbetar(true, true); }, 700);
+        fetch(url, { signal: denna.signal, credentials: 'same-origin' })
+          .then(function (svar) {
+            return svar.text().then(function (html) {
+              if (!bytSkarm(html, svar.url, !utanHistorik)) throw new Error('okänt svar');
+            });
+          })
+          .catch(function () { if (denna === hamtar) window.location.href = url; })
+          .finally(function () {
+            clearTimeout(vanta);
+            if (denna === hamtar) { hamtar = null; arbetar(false); }
+          });
+      }
+
+      function skicka(form, knapp) {
+        if (skickar) return;                          // ett dubbelklick far inte ge tva uttag
+        var falt = new URLSearchParams(new FormData(form, knapp));
+        if (form.method !== 'post') {
+          var sok = new URL(form.action);
+          sok.search = falt;
+          visaSida(sok.href);
+          return;
+        }
+        if (hamtar) { hamtar.abort(); hamtar = null; }
+        skickar = true;
+        arbetar(true, true);
+        fetch(form.action, { method: 'POST', body: falt, credentials: 'same-origin' })
+          .then(function (svar) {
+            return svar.text().then(function (html) {
+              if (!bytSkarm(html, svar.url, svar.redirected)) throw new Error('okänt svar');
+            });
+          })
+          .catch(function () {
+            // Skicka ALDRIG om: pengarna kan redan vara dragna fast svaret forsvann.
+            var skarm = document.querySelector('.screen-main'), fel = document.createElement('div');
+            fel.className = 'alert alert-error';
+            fel.textContent = 'Inget svar från banken. Kontrollera saldot innan du försöker igen.';
+            skarm.insertBefore(fel, skarm.firstChild);
+            skarm.scrollTop = 0;
+          })
+          .finally(function () { skickar = false; arbetar(false); });
+      }
+
+      // Lyssnarna sitter pa dokumentet och inte pa knapparna, for skarmens innehall byts ut.
+      function lyssnaPaSkarmen() {
+        document.addEventListener('click', function (e) {
+          var snabbval = e.target.closest('.quick-amt');
+          if (snabbval && snabbval.form) {
+            var inp = snabbval.form.querySelector('input[name="belopp"]');
+            if (!inp) return;
+            inp.value = snabbval.getAttribute('data-amt');
+            snabbval.form.querySelectorAll('.quick-amt').forEach(function (x) {
+              x.classList.toggle('selected', x === snabbval);
+            });
+            inp.focus();
+            return;
+          }
+          var a = e.target.closest('.screen-main a[href]');
+          if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+              || a.target || a.origin !== location.origin) return;
+          e.preventDefault();
+          visaSida(a.href);
+        });
+        // confirm() i onsubmit kor forst. Svarar man nej ar handelsen redan stoppad har.
+        document.addEventListener('submit', function (e) {
+          if (e.defaultPrevented) return;
+          e.preventDefault();
+          skicka(e.target, e.submitter);
+        });
+        window.addEventListener('popstate', function () { visaSida(location.href, true); });
+      }
+
       // Uppstartsskarmen (splash.js) ersatter BIOS-sekvensen nar den kor, och da skulle
       // kortet aldrig ga in - remsan "Satt in ditt kort" hade legat kvar for alltid. Den
       // far darfor lamna over hit nar den lyfter: kortet glider in i den lysande lasaren
@@ -513,41 +648,13 @@
         // Efter fitAtm(): maskinen skalas med zoom och byter höjd, och rullningen ska sikta
         // på det slutliga läget, inte det ostyrda.
         setTimeout(rullaFramAppen, 350);
-        dispenseCash();
-        printReceipt();
-        animateCounts();
-
-        document.querySelectorAll('form').forEach(function (f) {
-          f.addEventListener('submit', function () {
-            var ov = document.getElementById('loading-overlay');
-            if (ov) ov.classList.add('show');
-            var lamp = document.getElementById('status-lamp');
-            if (lamp) lamp.classList.add('busy');
-          });
-        });
-
-        // Snabbvalsknappar: fyll i beloppet i samma formulär
-        document.querySelectorAll('.quick-amt').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var form = b.closest('form');
-            if (!form) return;
-            var inp = form.querySelector('input[name="belopp"]');
-            if (!inp) return;
-            inp.value = b.getAttribute('data-amt');
-            form.querySelectorAll('.quick-amt').forEach(function (x) {
-              x.classList.remove('selected');
-            });
-            b.classList.add('selected');
-            inp.focus();
-          });
-        });
+        forberedSkarm();
+        lyssnaPaSkarmen();
 
         // På mobil: låt ATM-knappsatsen vara inmatningsmetod för sifferfält (belopp,
         // kontonummer, saldo, postnr) så det inbyggda tangentbordet inte täcker knappsatsen.
         // Textfält (namn, adress, OCR) lämnas orörda och behåller vanligt tangentbord.
         if (window.matchMedia && window.matchMedia('(max-width: 580px)').matches) {
-          var NUM_FIELDS = ['belopp', 'kontonr', 'tillKonto', 'saldo', 'postnr'];
-
           // Knappsatsen fram vid behov. I menylage ar panelen en tunn remsa - det ar
           // menyerna man scrollar i, och de behover hojden battre an en knappsats man
           // inte anvander just da.
@@ -579,12 +686,6 @@
               visaKnappsats(!document.body.classList.contains('bk-knappsats'));
             });
           }
-          document.querySelectorAll('.screen-main input[type="text"]').forEach(function (inp) {
-            if (NUM_FIELDS.indexOf(inp.getAttribute('name')) !== -1) {
-              inp.setAttribute('inputmode', 'none');
-              inp.setAttribute('autocomplete', 'off');
-            }
-          });
         }
 
         // Knappsatsen skriver i det senast fokuserade fältet på skärmen
@@ -631,7 +732,7 @@
 
         var cancelKey = document.querySelector('.sp-key.cancel');
         if (cancelKey) cancelKey.addEventListener('click', function () {
-          window.location.href = cancelKey.getAttribute('data-href') || '/';
+          visaSida(cancelKey.getAttribute('data-href') || '/');
         });
       });
     })();
